@@ -41,6 +41,13 @@
         @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
         .srcline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-family:'IBM Plex Mono';font-size:11px;color:var(--dim)}
         .src{color:var(--mid)} .sep{color:#2c4459}
+        .voyage-select{font-family:'IBM Plex Mono';font-size:11px;color:var(--motion);background:#0a1826;
+            border:1px solid var(--bd2);border-radius:7px;padding:4px 26px 4px 9px;cursor:pointer;outline:none;
+            max-width:300px;appearance:none;-webkit-appearance:none;
+            background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%233FC8CC' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");
+            background-repeat:no-repeat;background-position:right 9px center}
+        .voyage-select:focus{border-color:var(--motion);box-shadow:0 0 0 3px rgba(63,200,204,.12)}
+        .voyage-select option{background:#0c1a29;color:var(--hi)}
         .card{background:linear-gradient(180deg,var(--panel-a),var(--panel-b));border:1px solid var(--bd);border-radius:14px;
             box-shadow:0 1px 0 rgba(255,255,255,.02) inset,0 14px 30px rgba(0,0,0,.28)}
         .k-label{font-family:'IBM Plex Mono';font-size:10px;letter-spacing:2px;color:var(--dim)}
@@ -147,6 +154,36 @@
         tbody tr:last-child td{border-bottom:0}
         td .burn{color:var(--fuel)} td .rpmc{color:var(--motion)} td .spdc{color:var(--speed)}
 
+        /* ---- anomaly panel (PRD Modul 1) ---- */
+        .anomaly-card{padding:16px 18px;margin-top:14px}
+        .anom-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+        .anom-tile{padding:14px 15px;background:#0b1a2b;border:1px solid #143150;border-radius:11px}
+        .anom-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+        .anom-name{font-family:'IBM Plex Mono';font-size:12px;letter-spacing:2px;color:var(--hi)}
+        .anom-pill{font-family:'IBM Plex Mono';font-size:9.5px;letter-spacing:1px;border:1px solid;border-radius:999px;padding:3px 9px;white-space:nowrap}
+        .anom-desc{font-size:11.5px;color:var(--mid);line-height:1.5}
+        .anom-stat{font-family:'IBM Plex Mono';font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5}
+        .anom-flag{font-family:'IBM Plex Mono';font-size:11.5px;color:var(--hi);margin-top:8px;line-height:1.5}
+        .anom-caveat{font-size:10.5px;color:var(--fuel);margin-top:8px;line-height:1.45}
+        @media(max-width:760px){.anom-grid{grid-template-columns:1fr}}
+
+        /* ---- health ribbon ---- */
+        .ribbon{display:flex;align-items:center;gap:14px;margin-top:16px;padding:13px 18px;border-radius:13px;border:1px solid}
+        .ribbon .rb-dot{width:11px;height:11px;border-radius:50%;flex:none;background:currentColor;box-shadow:0 0 10px currentColor;animation:pulse 2.4s ease-in-out infinite}
+        .ribbon .rb-main{font-family:Archivo;font-weight:700;font-size:15px;letter-spacing:.3px}
+        .ribbon .rb-sub{font-family:'IBM Plex Mono';font-size:11px;color:var(--mid);margin-top:3px;line-height:1.5}
+        .ribbon-sehat{background:#0e2419;border-color:#1e4a36;color:var(--eco)}
+        .ribbon-perhatian{background:#1a1408;border-color:#3a2c14;color:var(--fuel)}
+        .ribbon-anomali{background:#241010;border-color:#4a1f1a;color:var(--alert)}
+
+        /* ---- viz: residual + scatter (pure SVG) ---- */
+        .viz-box{position:relative;width:100%;margin-top:8px}
+        .viz svg{display:block;width:100%;height:auto}
+        .scatter-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:14px}
+        .scatter-cell{background:#0b1a2b;border:1px solid #143150;border-radius:11px;padding:12px 12px 8px}
+        .scatter-cap{font-family:'IBM Plex Mono';font-size:10px;letter-spacing:1px;color:var(--dim);margin:2px 2px 4px;display:flex;justify-content:space-between}
+        @media(max-width:680px){.scatter-grid{grid-template-columns:1fr}}
+
         .model-card{padding:16px 18px;margin-top:14px}
         .model-note{font-size:12px;color:var(--mid);line-height:1.5;margin:8px 0 14px}
         .reset{font-family:'IBM Plex Mono';font-size:10px;letter-spacing:1px;color:var(--mid);background:transparent;border:1px solid var(--bd2);border-radius:7px;padding:6px 12px;cursor:pointer}
@@ -231,6 +268,16 @@
             <span class="src">{{ $voyage->label ?? $voyage->source_filename }}</span>
             <span class="sep">·</span><span>{{ $idn($T['hours'] ?? 0, 2) }} jam rekam</span>
             <span class="sep">·</span><span>{{ $voyage->point_count }} titik data</span>
+            @if (($voyages ?? collect())->count() > 1)
+                <span class="sep">·</span>
+                <select class="voyage-select" onchange="if(this.value)location.href=this.value" aria-label="Pilih voyage">
+                    @foreach ($voyages as $v)
+                        <option value="{{ route('fuel.show', $v) }}" @selected($v->id === $voyage->id)>
+                            #{{ $v->id }} — {{ $v->label ?? $v->source_filename }}
+                        </option>
+                    @endforeach
+                </select>
+            @endif
         </div>
     @endif
 
@@ -254,6 +301,47 @@
             </form>
         </div>
     @else
+        {{-- ===================== HEALTH RIBBON ===================== --}}
+        @php
+            $rbAn   = $anomaly ?? ['available' => false];
+            $rbRes  = $rbAn['result'] ?? null;
+            $rbSig  = $signals ?? ['available' => false];
+            $rbSpike = (bool) ($rbRes['spike']['detected'] ?? false);
+            $rbDrift = (bool) ($rbRes['drift']['detected'] ?? false);
+            $rbFaults = (int) ($rbRes['sensor_faults'] ?? 0);
+
+            $rbAlerts = [];
+            if ($rbSpike) {
+                $rbAlerts[] = 'Spike: '.str_replace('_', ' ', $rbRes['spike']['likely']).' ('.$rbRes['spike']['regime'].')';
+            }
+            if ($rbDrift) {
+                $rbAlerts[] = 'Drift: fouling';
+            }
+            foreach (($rbSig['signals'] ?? []) as $rbKey => $rbR) {
+                if (! empty($rbR['alert'])) {
+                    $rbAlerts[] = ($rbKey === 'voltage' ? 'AVR/voltage' : 'Frekuensi').' menyimpang';
+                }
+            }
+
+            $rbLevel = count($rbAlerts) > 0 ? 'anomali' : ($rbFaults > 0 ? 'perhatian' : 'sehat');
+            $rbTitle = ['anomali' => 'ANOMALI TERDETEKSI', 'perhatian' => 'PERLU PERHATIAN', 'sehat' => 'KAPAL SEHAT'][$rbLevel];
+            if ($rbFaults > 0) {
+                $rbAlerts[] = 'Sensor: '.$rbFaults.' pembacaan rusak';
+            }
+            $rbSub = $rbLevel === 'sehat'
+                ? 'Semua indikator BBM & sinyal dalam batas normal.'
+                : implode('  ·  ', $rbAlerts);
+        @endphp
+        @if ($rbAn['available'] || $rbSig['available'])
+            <div class="ribbon ribbon-{{ $rbLevel }}">
+                <span class="rb-dot"></span>
+                <div style="flex:1;min-width:0">
+                    <div class="rb-main">{{ $rbTitle }}</div>
+                    <div class="rb-sub">{{ $rbSub }}</div>
+                </div>
+            </div>
+        @endif
+
         {{-- ===================== HERO + GAUGE ===================== --}}
         <section class="hero">
             <div class="card hero-main">
@@ -309,6 +397,191 @@
                pembanding — makin kecil selisihnya, makin pas asumsi mesin di bawah. Setel <b>BSFC k</b>/<b>HP</b> agar model mendekati data nyata.</p>
         </section>
 
+        {{-- ===================== ANOMALI BBM (PRD Modul 1) ===================== --}}
+        @php
+            $an = $anomaly ?? ['available' => false];
+            $R  = $an['result'] ?? null;
+            $spike = $R['spike'] ?? null;
+            $drift = $R['drift'] ?? null;
+            $faults = $R['sensor_faults'] ?? 0;
+            $spikeOn = (bool) ($spike['detected'] ?? false);
+            $driftOn = (bool) ($drift['detected'] ?? false);
+            $statusCol = fn ($on) => $on ? 'var(--alert)' : 'var(--eco)';
+        @endphp
+        <section class="card anomaly-card">
+            <div class="chart-head">
+                <h2>Analisis Anomali BBM — Residual vs Ekspektasi</h2>
+                @if ($an['available'])
+                    <span class="tbl-meta">R² {{ $idn($an['r_squared'] ?? 0, 3) }} · n={{ $idn($an['sample_count'] ?? 0) }} · {{ $idn($an['reading_count'] ?? 0) }} pembacaan</span>
+                @endif
+            </div>
+
+            @if (! $an['available'])
+                <p class="model-note" style="margin-top:10px">{{ $an['reason'] ?? 'Analisis tidak tersedia.' }}</p>
+            @else
+                <p class="model-note" style="margin-top:8px">
+                    Ekspektasi (propeller law): <b>fuel = {{ $idn($an['baseline']['coef_a'], 2) }} + {{ $idn($an['baseline']['coef_b'], 2) }} · (rpm/{{ $an['baseline']['rpm_scale'] }})³</b>
+                    · sumber baseline: <b>{{ $an['source'] }}</b>.
+                    Yang dipantau adalah selisih terhadap ekspektasi (residual), bukan nilai BBM mentah.
+                </p>
+
+                <div class="anom-grid">
+                    {{-- SPIKE --}}
+                    <div class="anom-tile" style="border-color:{{ $spikeOn ? '#4a1f1a' : '#1e4a36' }}">
+                        <div class="anom-h">
+                            <span class="anom-name">SPIKE</span>
+                            <span class="anom-pill" style="color:{{ $statusCol($spikeOn) }};border-color:{{ $statusCol($spikeOn) }}55">
+                                {{ $spikeOn ? 'TERDETEKSI' : 'AMAN' }}
+                            </span>
+                        </div>
+                        <div class="anom-desc">Lonjakan mendadak (k-of-n) — potensi pencurian/kebocoran.</div>
+                        <div class="anom-stat">
+                            {{ $spike['flagged_count'] ?? 0 }}/{{ $spike['window_size'] ?? 0 }} pembacaan terakhir melewati ambang
+                        </div>
+                        @if ($spikeOn)
+                            <div class="anom-flag">
+                                Regime: <b>{{ $spike['regime'] }}</b> · dugaan: <b>{{ str_replace('_', ' ', $spike['likely']) }}</b>
+                                @if ($spike['peak_z'] !== null) · z puncak {{ $idn($spike['peak_z'], 1) }} @endif
+                            </div>
+                            @if ($spike['regime'] === 'cruise')
+                                <div class="anom-caveat">⚠ Caveat: tanpa GPS speed, lonjakan saat cruise bisa rancu dengan lawan arus (delta Mahakam).</div>
+                            @endif
+                        @endif
+                    </div>
+
+                    {{-- DRIFT --}}
+                    <div class="anom-tile" style="border-color:{{ $driftOn ? '#4a1f1a' : '#1e4a36' }}">
+                        <div class="anom-h">
+                            <span class="anom-name">DRIFT</span>
+                            <span class="anom-pill" style="color:{{ $statusCol($driftOn) }};border-color:{{ $statusCol($driftOn) }}55">
+                                {{ $driftOn ? 'TERDETEKSI' : 'AMAN' }}
+                            </span>
+                        </div>
+                        <div class="anom-desc">Kenaikan pelan & bertahan (EWMA) — potensi fouling lambung/propeler.</div>
+                        <div class="anom-stat">
+                            EWMA residual {{ $idn($drift['ewma'] ?? 0, 1) }} L/jam · ambang {{ $idn($drift['threshold'] ?? 0, 1) }}
+                        </div>
+                        @if ($driftOn && ($drift['ewma_excess_pct'] ?? null) !== null)
+                            <div class="anom-flag">≈ {{ $idn($drift['ewma_excess_pct'], 1) }}% di atas ekspektasi rata-rata</div>
+                        @endif
+                    </div>
+
+                    {{-- SENSOR FAULTS --}}
+                    <div class="anom-tile" style="border-color:{{ $faults > 0 ? '#3a2c14' : '#1e4a36' }}">
+                        <div class="anom-h">
+                            <span class="anom-name">SENSOR</span>
+                            <span class="anom-pill" style="color:{{ $faults > 0 ? 'var(--fuel)' : 'var(--eco)' }};border-color:{{ $faults > 0 ? 'var(--fuel)' : 'var(--eco)' }}55">
+                                {{ $faults > 0 ? $idn($faults).' RUSAK' : 'BERSIH' }}
+                            </span>
+                        </div>
+                        <div class="anom-desc">Pembacaan mustahil dikeluarkan dari analisis — bukan dialarmkan.</div>
+                        <div class="anom-stat">
+                            {{ $an['total_flagged'] }} pembacaan menyimpang sepanjang voyage
+                            @if (($R['mean_excess_pct'] ?? null) !== null)
+                                · rata-rata {{ $idn($R['mean_excess_pct'], 1) }}% vs ekspektasi
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        {{-- ===================== CHART RESIDUAL (FW-4) ===================== --}}
+        @if ($an['available'])
+            <section class="card chart-card viz">
+                <div class="chart-head">
+                    <h2>Aktual vs Ekspektasi — Kurva Propeller-law</h2>
+                    <span class="tbl-meta">pita normal ±3.5σ</span>
+                </div>
+                <div class="legend">
+                    <span><i style="background:var(--motion);height:3px"></i>Kurva ekspektasi</span>
+                    <span><i class="area" style="background:rgba(63,200,204,.22)"></i>Pita normal ±3.5σ</span>
+                    <span><i style="width:9px;height:9px;border-radius:50%;background:var(--mid)"></i>Aktual</span>
+                    <span><i style="width:9px;height:9px;border-radius:50%;background:var(--alert)"></i>Anomali (flagged)</span>
+                    <span><i style="width:8px;height:8px;background:var(--dim)"></i>Sensor rusak</span>
+                </div>
+                <div class="viz-box">
+                    <svg id="resid-chart" viewBox="0 0 1000 360" preserveAspectRatio="none"></svg>
+                </div>
+            </section>
+        @endif
+
+        {{-- ===================== KORELASI SINYAL (PRD Modul 2) ===================== --}}
+        @php
+            $sig = $signals ?? ['available' => false];
+            $sigList = $sig['signals'] ?? [];
+            $sigMeta = [
+                'frequency' => ['title' => 'FREKUENSI', 'unit' => 'Hz', 'exp' => 'kuat (terkopel ke RPM)'],
+                'voltage'   => ['title' => 'VOLTAGE',   'unit' => 'V',  'exp' => 'tak tentu (diregulasi AVR)'],
+            ];
+            $strLabel = ['kuat' => 'KUAT', 'sedang' => 'SEDANG', 'lemah' => 'LEMAH', 'tidak_ada' => 'TIDAK ADA', 'tak_tentu' => 'TAK TENTU'];
+        @endphp
+        <section class="card anomaly-card">
+            <div class="chart-head">
+                <h2>Korelasi Sinyal — RPM &harr; Frekuensi &amp; Voltage</h2>
+            </div>
+
+            @if (! $sig['available'])
+                <p class="model-note" style="margin-top:10px">{{ $sig['reason'] ?? 'Tidak tersedia.' }}</p>
+            @else
+                <p class="model-note" style="margin-top:8px">
+                    Hubungan diuji linear (R² = r²). Ekspektasi fisik: <b>frekuensi</b> terkopel ke RPM (genset:
+                    f = P·N/120) &rarr; korelasi <b>kuat</b>; <b>voltage</b> diregulasi AVR &rarr; <b>tak tentu</b>.
+                    Yang dialarmkan adalah perubahan status dari ekspektasi, bukan nilai r mentah.
+                </p>
+
+                <div class="anom-grid" style="grid-template-columns:repeat(2,1fr)">
+                    @foreach ($sigList as $key => $r)
+                        @php
+                            $meta = $sigMeta[$key] ?? ['title' => strtoupper($key), 'unit' => '', 'exp' => '—'];
+                            $alert = (bool) ($r['alert'] ?? false);
+                        @endphp
+                        <div class="anom-tile" style="border-color:{{ $alert ? '#4a1f1a' : '#1e4a36' }}">
+                            <div class="anom-h">
+                                <span class="anom-name">{{ $meta['title'] }}</span>
+                                <span class="anom-pill" style="color:{{ $alert ? 'var(--alert)' : 'var(--eco)' }};border-color:{{ $alert ? 'var(--alert)' : 'var(--eco)' }}55">
+                                    {{ $alert ? 'ALERT' : 'SEHAT' }}
+                                </span>
+                            </div>
+                            <div class="anom-stat" style="margin-top:2px">
+                                Status: <b style="color:var(--hi)">{{ $strLabel[$r['strength']] ?? strtoupper($r['strength']) }}</b>
+                                · ekspektasi: {{ $meta['exp'] }}
+                            </div>
+                            <div class="anom-stat">
+                                Pearson r = <b style="color:var(--hi)">{{ $r['pearson_r'] === null ? '—' : $idn($r['pearson_r'], 3) }}</b>
+                                @if ($r['pearson_r'] !== null) · R² {{ $idn($r['r_squared'], 3) }} @endif
+                                · CV {{ $r['y_cv_pct'] === null ? '—' : $idn($r['y_cv_pct'], 2).'%' }}
+                            </div>
+                            @if (! empty($r['equation']))
+                                <div class="anom-stat">{{ $r['equation'] }}</div>
+                            @endif
+                            <div class="anom-flag" style="color:{{ $alert ? 'var(--fuel)' : 'var(--mid)' }}">
+                                {{ $r['health'] ?? '' }}
+                            </div>
+                            @if (! empty($r['reason']))
+                                <div class="anom-caveat" style="color:var(--dim)">{{ $r['reason'] }}</div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="scatter-grid viz">
+                    @isset($sigList['frequency'])
+                        <div class="scatter-cell">
+                            <div class="scatter-cap"><span>RPM → FREKUENSI (Hz)</span><span>r = {{ $sigList['frequency']['pearson_r'] === null ? '—' : $idn($sigList['frequency']['pearson_r'], 3) }}</span></div>
+                            <svg id="scatter-freq" viewBox="0 0 460 260" preserveAspectRatio="none"></svg>
+                        </div>
+                    @endisset
+                    @isset($sigList['voltage'])
+                        <div class="scatter-cell">
+                            <div class="scatter-cap"><span>RPM → VOLTAGE (V)</span><span>r = {{ $sigList['voltage']['pearson_r'] === null ? '—' : $idn($sigList['voltage']['pearson_r'], 3) }}</span></div>
+                            <svg id="scatter-volt" viewBox="0 0 460 260" preserveAspectRatio="none"></svg>
+                        </div>
+                    @endisset
+                </div>
+            @endif
+        </section>
+
         {{-- ===================== TIMELINE (pure SVG) ===================== --}}
         <section class="card chart-card">
             <div class="chart-head">
@@ -322,6 +595,9 @@
                 <span><i class="area" style="background:var(--fuel)"></i>Model BBM (L/jam)</span>
                 <span id="leg-actual" style="{{ $hasA ? '' : 'display:none' }}"><i style="background:var(--eco)"></i>BBM nyata (L/jam)</span>
                 <span><i id="leg-line" style="background:var(--motion)"></i><span id="leg-txt">RPM</span></span>
+                @if (($anomaly['available'] ?? false) && ($anomaly['total_flagged'] ?? 0) + ($anomaly['result']['sensor_faults'] ?? 0) > 0)
+                    <span><i style="width:9px;height:9px;border-radius:50%;background:var(--alert)"></i>Anomali / sensor rusak</span>
+                @endif
             </div>
             <div class="chart-box" id="chart-box">
                 <svg id="chart" viewBox="0 0 1000 340" preserveAspectRatio="none"></svg>
@@ -407,6 +683,28 @@
 </div>
 
 @if ($voyage)
+@php
+    $viz = ['flags' => [], 'anomaly' => null, 'signals' => null];
+    if ($anomaly['available'] ?? false) {
+        $rd = $anomaly['result']['readings'];
+        $viz['flags'] = array_map(fn ($x) => $x['sensor_fault'] ? 2 : ($x['flagged'] ? 1 : 0), $rd);
+        $viz['anomaly'] = [
+            'baseline' => $anomaly['baseline'],
+            'readings' => array_map(fn ($x) => [
+                'rpm' => $x['rpm'], 'fuel' => $x['fuel'], 'expected' => $x['expected'],
+                'flagged' => $x['flagged'], 'fault' => $x['sensor_fault'],
+            ], $rd),
+        ];
+    }
+    if ($signals['available'] ?? false) {
+        $viz['signals'] = [
+            'points' => array_map(fn ($p) => ['r' => $p['r'], 'fz' => $p['fz'], 'vt' => $p['vt']], $points),
+            'freq' => $signals['signals']['frequency'] ?? null,
+            'volt' => $signals['signals']['voltage'] ?? null,
+        ];
+    }
+@endphp
+<script>window.VIZ = @json($viz);</script>
 <script>
 (function () {
     const CSRF = document.querySelector('meta[name=csrf-token]').content;
@@ -500,6 +798,20 @@
             xLab.push(`<text class="ax-txt" x="${xs[i].toFixed(1)}" y="${VBH - 8}" text-anchor="middle">${s[i].hm}</text>`);
         }
 
+        // anomaly markers: flagged (red dot on actual/model) + sensor faults (grey tick on top)
+        const FLAGS = (window.VIZ && window.VIZ.flags) || [];
+        let markers = '';
+        if (FLAGS.length === n) {
+            for (let i = 0; i < n; i++) {
+                if (FLAGS[i] === 1) {
+                    const yv = (ha && s[i].arate != null) ? yf(s[i].arate) : yf(s[i].rate);
+                    markers += `<circle cx="${xs[i].toFixed(1)}" cy="${yv.toFixed(1)}" r="3.6" fill="#E5654B" stroke="#0A1622" stroke-width="1"/>`;
+                } else if (FLAGS[i] === 2) {
+                    markers += `<rect x="${(xs[i] - 1.5).toFixed(1)}" y="${PADT}" width="3" height="8" fill="#587089"/>`;
+                }
+            }
+        }
+
         $('chart').innerHTML = `
             <defs>
                 <linearGradient id="fuelGrad" x1="0" y1="0" x2="0" y2="1">
@@ -514,6 +826,7 @@
             <path d="${fLine}" fill="none" stroke="#F2A43A" stroke-width="1.7" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px rgba(242,164,58,.4))"/>
             ${ha ? `<path d="${aLine}" fill="none" stroke="#5FBF8F" stroke-width="2" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px rgba(95,191,143,.45))"/>` : ''}
             ${leftLab}${rightLab}${xLab.join('')}
+            ${markers}
             <g id="cross" style="display:none">
                 <line class="cross-l" id="cross-l" x1="0" y1="${PADT}" x2="0" y2="${PADT + PH}"/>
                 <circle id="cross-f" r="4" fill="#F2A43A" stroke="#0A1622" stroke-width="1.5"/>
@@ -703,6 +1016,137 @@
 
     /* init */
     renderAll();
+})();
+</script>
+
+{{-- ===================== VIZ: residual chart + correlation scatter ===================== --}}
+<script>
+(function () {
+    const VIZ = window.VIZ || {};
+    const C = { fuel: '#F2A43A', motion: '#3FC8CC', eco: '#5FBF8F', alert: '#E5654B', mid: '#8BA3B8', dim: '#587089' };
+    const idn = (n, d = 0) => Number(n ?? 0).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const niceMax = (v) => { v = Math.max(v, 1); const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10; return step * p; };
+
+    /* ---------- RESIDUAL CHART: aktual vs ekspektasi (kurva propeller-law) ---------- */
+    function drawResidual() {
+        const svg = document.getElementById('resid-chart');
+        if (!svg || !VIZ.anomaly) return;
+        const b = VIZ.anomaly.baseline, rows = VIZ.anomaly.readings;
+        const VBW = 1000, VBH = 360, PADL = 56, PADR = 18, PADT = 16, PADB = 34;
+        const PW = VBW - PADL - PADR, PH = VBH - PADT - PADB;
+
+        // Skala sumbu.
+        let rpmMax = 0, fuelMax = 0;
+        rows.forEach((r) => {
+            if (r.rpm != null && r.rpm <= 5000) rpmMax = Math.max(rpmMax, r.rpm);
+            if (r.fuel != null && r.fuel <= 5000) fuelMax = Math.max(fuelMax, r.fuel, r.expected);
+        });
+        rpmMax = niceMax(Math.max(rpmMax, 1));
+        fuelMax = niceMax(Math.max(fuelMax, 1));
+
+        const X = (rpm) => PADL + (rpm / rpmMax) * PW;
+        const Y = (v) => PADT + PH - (v / fuelMax) * PH;
+        const expAt = (rpm) => b.coef_a + b.coef_b * Math.pow(rpm / b.rpm_scale, 3);
+        const sigma = b.residual_mad / 0.6745;       // sebaran setara
+        const band = 3.5 * sigma;                     // ambang flag (modified-z)
+
+        // Grid + label.
+        const STEPS = 4;
+        let grid = '', leftLab = '', botLab = '';
+        for (let g = 0; g <= STEPS; g++) {
+            const y = PADT + (PH * g) / STEPS;
+            grid += `<line class="grid-l" x1="${PADL}" y1="${y.toFixed(1)}" x2="${PADL + PW}" y2="${y.toFixed(1)}"/>`;
+            const fv = fuelMax * (1 - g / STEPS);
+            leftLab += `<text class="ax-txt" x="${PADL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end">${idn(fv, fv < 10 ? 1 : 0)}</text>`;
+            const rx = PADL + (PW * g) / STEPS, rv = rpmMax * (g / STEPS);
+            botLab += `<text class="ax-txt r" x="${rx.toFixed(1)}" y="${VBH - 10}" text-anchor="middle">${idn(rv)}</text>`;
+        }
+
+        // Kurva ekspektasi + pita normal (sampling halus sepanjang rpm).
+        let curve = '', bandTop = '', bandBot = [];
+        const N = 60;
+        for (let i = 0; i <= N; i++) {
+            const rpm = (i / N) * rpmMax, e = expAt(rpm);
+            const cmd = i === 0 ? 'M' : 'L';
+            curve += ` ${cmd} ${X(rpm).toFixed(1)} ${Y(e).toFixed(1)}`;
+            bandTop += ` ${cmd} ${X(rpm).toFixed(1)} ${Y(Math.max(0, e + band)).toFixed(1)}`;
+            bandBot.push(`${X(rpm).toFixed(1)} ${Y(Math.max(0, e - band)).toFixed(1)}`);
+        }
+        const bandPath = bandTop + ' L ' + bandBot.reverse().join(' L ') + ' Z';
+
+        // Titik aktual (lewati fuel mustahil/null → tampil sebagai tick sensor-fault di bawah).
+        let pts = '', faults = '';
+        rows.forEach((r) => {
+            if (r.fault || r.rpm == null) {
+                const rx = r.rpm != null && r.rpm <= 5000 ? X(r.rpm) : PADL + PW / 2;
+                faults += `<rect x="${(rx - 1.5).toFixed(1)}" y="${(PADT + PH + 4).toFixed(1)}" width="3" height="7" fill="${C.dim}"/>`;
+                return;
+            }
+            if (r.fuel == null || r.fuel > 5000) return;
+            const col = r.flagged ? C.alert : C.mid;
+            const rad = r.flagged ? 4 : 2.6;
+            pts += `<circle cx="${X(r.rpm).toFixed(1)}" cy="${Y(r.fuel).toFixed(1)}" r="${rad}" fill="${col}" ${r.flagged ? 'stroke="#0A1622" stroke-width="1"' : 'opacity="0.7"'}/>`;
+        });
+
+        svg.innerHTML = `
+            ${grid}
+            <line class="grid-l" x1="${PADL}" y1="${PADT}" x2="${PADL}" y2="${PADT + PH}"/>
+            <line class="grid-l" x1="${PADL}" y1="${PADT + PH}" x2="${PADL + PW}" y2="${PADT + PH}"/>
+            <path d="${bandPath}" fill="rgba(63,200,204,.13)" stroke="none"/>
+            <path d="${curve}" fill="none" stroke="${C.motion}" stroke-width="2" stroke-linejoin="round"/>
+            ${pts}${faults}
+            ${leftLab}${botLab}
+            <text class="ax-txt" x="${PADL}" y="${PADT - 4}" font-size="10">BBM L/jam</text>
+            <text class="ax-txt r" x="${PADL + PW}" y="${VBH - 10}" text-anchor="end">RPM</text>`;
+    }
+
+    /* ---------- SCATTER: korelasi RPM ↔ sinyal ---------- */
+    function drawScatter(svgId, key, sigInfo) {
+        const svg = document.getElementById(svgId);
+        if (!svg || !VIZ.signals || !sigInfo) return;
+        const pts = VIZ.signals.points.map((p) => ({ x: p.r, y: p[key] })).filter((p) => p.x != null && p.y != null && isFinite(p.x) && isFinite(p.y));
+        if (!pts.length) return;
+        const VBW = 460, VBH = 260, PADL = 44, PADR = 12, PADT = 12, PADB = 26;
+        const PW = VBW - PADL - PADR, PH = VBH - PADT - PADB;
+        let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+        pts.forEach((p) => { xMin = Math.min(xMin, p.x); xMax = Math.max(xMax, p.x); yMin = Math.min(yMin, p.y); yMax = Math.max(yMax, p.y); });
+        const yPad = (yMax - yMin) * 0.12 || 1; yMin -= yPad; yMax += yPad;
+        const xPad = (xMax - xMin) * 0.04 || 1; const x0 = xMin - xPad, x1 = xMax + xPad;
+        const X = (v) => PADL + ((v - x0) / (x1 - x0)) * PW;
+        const Y = (v) => PADT + PH - ((v - yMin) / (yMax - yMin)) * PH;
+
+        let grid = '', yLab = '';
+        for (let g = 0; g <= 3; g++) {
+            const y = PADT + (PH * g) / 3;
+            grid += `<line class="grid-l" x1="${PADL}" y1="${y.toFixed(1)}" x2="${PADL + PW}" y2="${y.toFixed(1)}"/>`;
+            const yv = yMax - ((yMax - yMin) * g) / 3;
+            yLab += `<text class="ax-txt" x="${PADL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="9">${idn(yv, Math.abs(yv) < 10 ? 1 : 0)}</text>`;
+        }
+
+        const alert = !!sigInfo.alert;
+        const dotCol = alert ? C.alert : C.eco;
+        let dots = '';
+        pts.forEach((p) => { dots += `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="2.2" fill="${dotCol}" opacity="0.6"/>`; });
+
+        // Garis regresi (bila slope tersedia & korelasi bermakna).
+        let line = '';
+        if (sigInfo.slope != null && sigInfo.pearson_r != null) {
+            const f = (x) => sigInfo.slope * x + sigInfo.intercept;
+            line = `<line x1="${X(x0).toFixed(1)}" y1="${Y(f(x0)).toFixed(1)}" x2="${X(x1).toFixed(1)}" y2="${Y(f(x1)).toFixed(1)}" stroke="${C.motion}" stroke-width="2"/>`;
+        }
+
+        svg.innerHTML = `${grid}
+            <line class="grid-l" x1="${PADL}" y1="${PADT}" x2="${PADL}" y2="${PADT + PH}"/>
+            <line class="grid-l" x1="${PADL}" y1="${PADT + PH}" x2="${PADL + PW}" y2="${PADT + PH}"/>
+            ${dots}${line}${yLab}
+            <text class="ax-txt r" x="${PADL + PW}" y="${VBH - 8}" text-anchor="end" font-size="9">RPM</text>`;
+    }
+
+    drawResidual();
+    if (VIZ.signals) {
+        drawScatter('scatter-freq', 'fz', VIZ.signals.freq);
+        drawScatter('scatter-volt', 'vt', VIZ.signals.volt);
+    }
 })();
 </script>
 @endif

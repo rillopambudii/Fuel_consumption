@@ -34,13 +34,15 @@ class Voyage extends Model
     public function pointArray(): array
     {
         return $this->points()
-            ->get(['seq', 'sec', 'speed_kt', 'rpm', 'fuel_lph'])
+            ->get(['seq', 'sec', 'speed_kt', 'rpm', 'fuel_lph', 'freq_hz', 'voltage_v'])
             ->map(fn ($p) => [
                 't'   => sprintf('%02d:%02d:%02d', intdiv($p->sec, 3600), intdiv($p->sec % 3600, 60), $p->sec % 60),
                 'sec' => (int) $p->sec,
                 's'   => (float) $p->speed_kt,
                 'r'   => (int) $p->rpm,
-                'f'   => $p->fuel_lph === null ? null : (float) $p->fuel_lph, // L/jam nyata
+                'f'   => $p->fuel_lph === null ? null : (float) $p->fuel_lph,   // L/jam nyata
+                'fz'  => $p->freq_hz === null ? null : (float) $p->freq_hz,     // frekuensi genset (Hz)
+                'vt'  => $p->voltage_v === null ? null : (float) $p->voltage_v, // voltage genset (V)
             ])
             ->all();
     }

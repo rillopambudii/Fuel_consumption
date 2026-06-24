@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Vessel extends Model
 {
@@ -24,6 +25,27 @@ class Vessel extends Model
     public function voyages(): HasMany
     {
         return $this->hasMany(Voyage::class);
+    }
+
+    public function fuelBaselines(): HasMany
+    {
+        return $this->hasMany(FuelBaseline::class);
+    }
+
+    /** Baseline aktif (maksimum satu per kapal, §9.1). */
+    public function activeBaseline(): HasOne
+    {
+        return $this->hasOne(FuelBaseline::class)->where('is_active', true)->latestOfMany();
+    }
+
+    public function anomalyEvents(): HasMany
+    {
+        return $this->hasMany(FuelAnomalyEvent::class);
+    }
+
+    public function signalCorrelations(): HasMany
+    {
+        return $this->hasMany(SignalCorrelation::class);
     }
 
     /** Asumsi model dalam bentuk array siap pakai oleh FuelEstimator. */
