@@ -19,40 +19,6 @@ routes/fuel.php             definisi route
 resources/views/fuel/       dashboard.blade.php (UI)
 ```
 
-## Cara pasang
-
-1. **Salin folder** `app/`, `config/`, `database/`, `routes/`, `resources/`
-   ke project Laravel Anda (struktur sudah sama).
-
-2. **Dependency parsing Excel** (PhpSpreadsheet):
-   ```bash
-   composer require phpoffice/phpspreadsheet
-   ```
-   (Jika sudah pakai `maatwebsite/excel`, PhpSpreadsheet sudah ikut terpasang.)
-
-3. **Daftarkan route.** Tambahkan di `routes/web.php`:
-   ```php
-   require __DIR__.'/fuel.php';
-   ```
-   Tambahkan middleware `auth` di `routes/fuel.php` bila dashboard harus login.
-
-4. **Migrasi & (opsional) seed data sample:**
-   ```bash
-   php artisan migrate
-   php artisan db:seed --class=Database\\Seeders\\SadewaSampleSeeder
-   ```
-
-5. Buka **`/fuel`**. Tanpa data → muncul uploader. Dengan data → dashboard.
-   Unggah file Excel berisi kolom **TIME, SPEED, RPM**, dan **FUEL** (opsional).
-
-   - Kolom **FUEL/FLOW** (mis. dari flow-meter) dikenali otomatis dari header
-     (`fuel`, `flow`, `bbm`, `konsumsi`, `lph`, `lpm`, dst). Nilainya selalu
-     dinormalkan ke **L/jam** — header yang mengandung `menit`/`min`/`lpm`
-     dianggap L/menit lalu dikali 60.
-   - Bila kolom fuel ada, dashboard memakai **data nyata** sebagai angka utama
-     dan menampilkan **model RPM sebagai pembanding** (selisih + akurasi).
-     Tanpa kolom fuel, sistem jatuh ke estimasi RPM seperti biasa.
-
 ## Model perhitungan
 
 ```
@@ -66,18 +32,6 @@ BBM (L/jam) = jumlah_mesin × HP × (RPM / RPM_rated)³ × bsfc_k
 Semua angka adalah **estimasi** (tanpa flow-meter). Akurasi meningkat saat
 **daya & RPM rated mesin asli** diisi, dan idealnya dikalibrasi dengan satu
 catatan bunker nyata (liter terisi vs jam jalan).
-
-## Catatan keamanan & validasi
-
-- Upload divalidasi (`TelemetryUploadRequest`): wajib file, `mimes:xlsx,xls`,
-  cek MIME, batas ukuran (`config('fuel.upload.max_kb')`). File **tidak disimpan
-  permanen** — diproses dari path sementara lalu dibuang.
-- Asumsi divalidasi ketat (`AssumptionRequest`): rentang min/max tiap field,
-  sehingga input front-end tidak bisa menyuntik nilai liar.
-- Endpoint `upload` & `estimate` diberi `throttle` (rate limit).
-- Semua form ber-CSRF; endpoint `estimate` mengirim header `X-CSRF-TOKEN`.
-- Tidak ada rumus "kembar" di JavaScript — front-end selalu memakai hasil
-  hitung server, jadi tidak ada celah manipulasi perhitungan di klien.
 
 ## Menyesuaikan
 
