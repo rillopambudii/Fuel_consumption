@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Voyage extends Model
 {
@@ -28,6 +29,11 @@ class Voyage extends Model
     public function points(): HasMany
     {
         return $this->hasMany(TelemetryPoint::class)->orderBy('seq');
+    }
+
+    public function bunkerReconciliation(): HasOne
+    {
+        return $this->hasOne(BunkerReconciliation::class);
     }
 
     /** Titik telemetri dalam bentuk array ringan untuk estimator & front-end. */

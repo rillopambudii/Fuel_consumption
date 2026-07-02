@@ -107,6 +107,25 @@
         .tip .tr i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:6px}
         .tip .tr b{font-weight:600}
 
+        /* ---- calc: rincian perhitungan ---- */
+        .calc-card{padding:16px 18px;margin-top:14px}
+        .calc-card summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;flex-wrap:wrap}
+        .calc-card summary::-webkit-details-marker{display:none}
+        .calc-card summary .chev{font-family:'IBM Plex Mono';font-size:10px;letter-spacing:1px;color:var(--dim)}
+        .calc-card details[open] summary .chev-closed{display:none}
+        .calc-card details:not([open]) summary .chev-open{display:none}
+        .calc-steps{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+        .calc-step{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:13px 15px;background:#0b1a2b;border:1px solid #143150;border-radius:11px}
+        .calc-no{width:28px;height:28px;border-radius:50%;background:#13314a;color:var(--motion);font-family:'IBM Plex Mono';font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;border:1px solid #2a577a}
+        .calc-t{font-family:Archivo;font-weight:700;font-size:12.5px;letter-spacing:.4px;margin:5px 0 7px}
+        .calc-f{font-family:'IBM Plex Mono';font-size:12px;color:var(--mid);line-height:2;overflow-x:auto}
+        .calc-f b{color:var(--fuel);font-weight:600}
+        .calc-f b.res{color:var(--hi)}
+        .calc-f em{color:var(--motion);font-style:normal}
+        .calc-note{font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5}
+        @keyframes calcGlow{0%{box-shadow:0 0 0 2px rgba(63,200,204,.55)}100%{box-shadow:0 0 0 2px rgba(63,200,204,0)}}
+        .calc-fresh{animation:calcGlow 2.2s ease-out 2}
+
         /* ---- compare: model vs actual ---- */
         .compare-card{padding:16px 18px;margin-top:14px}
         .compare-card.is-on{border-color:#1e4a36;box-shadow:0 1px 0 rgba(255,255,255,.02) inset,0 14px 30px rgba(0,0,0,.28),0 0 0 1px rgba(95,191,143,.12)}
@@ -251,6 +270,12 @@
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
             <div class="badge"><span class="dot"></span> ESTIMASI MODEL</div>
+            @if ($voyage)
+                <div style="display:flex;gap:8px">
+                    <a href="{{ route('fuel.report', $voyage) }}" class="reset" style="text-decoration:none">Laporan</a>
+                    <a href="{{ route('fuel.export', $voyage) }}" class="reset" style="text-decoration:none">&#8681; Excel</a>
+                </div>
+            @endif
             @auth
                 <form method="POST" action="{{ route('logout') }}" style="margin:0;display:flex;align-items:center;gap:9px">
                     @csrf
@@ -322,6 +347,11 @@
                     $rbAlerts[] = ($rbKey === 'voltage' ? 'AVR/voltage' : 'Frekuensi').' menyimpang';
                 }
             }
+            // Rekonsiliasi bunker: BBM hilang dari tangki tanpa lewat mesin.
+            $rbBk = ($bunker ?? null)['result'] ?? null;
+            if (($rbBk['status'] ?? null) === 'hilang') {
+                $rbAlerts[] = 'Bunker: '.number_format(abs($rbBk['deviation_l']), 1, ',', '.').' L hilang dari tangki';
+            }
 
             $rbLevel = count($rbAlerts) > 0 ? 'anomali' : ($rbFaults > 0 ? 'perhatian' : 'sehat');
             $rbTitle = ['anomali' => 'ANOMALI TERDETEKSI', 'perhatian' => 'PERLU PERHATIAN', 'sehat' => 'KAPAL SEHAT'][$rbLevel];
@@ -332,7 +362,7 @@
                 ? 'Semua indikator BBM & sinyal dalam batas normal.'
                 : implode('  ·  ', $rbAlerts);
         @endphp
-        @if ($rbAn['available'] || $rbSig['available'])
+        @if ($rbAn['available'] || $rbSig['available'] || ($bunker ?? null))
             <div class="ribbon ribbon-{{ $rbLevel }}">
                 <span class="rb-dot"></span>
                 <div style="flex:1;min-width:0">
@@ -368,6 +398,19 @@
             <div class="card kpi"><div class="kpi-l">RPM rata-rata</div><div class="kpi-v" style="color:var(--motion)"><span id="t-rpm">{{ $idn($T['avg_rpm'] ?? 0) }}</span><small>rpm</small></div></div>
             <div class="card kpi"><div class="kpi-l">Speed maks</div><div class="kpi-v" style="color:var(--speed)"><span id="t-spd">{{ $idn($T['max_speed'] ?? 0,1) }}</span><small>knot</small></div></div>
             <div class="card kpi"><div class="kpi-l">Durasi rekam</div><div class="kpi-v" style="color:var(--mid)"><span id="t-hrs">{{ $idn($T['hours'] ?? 0,2) }}</span><small>jam</small></div></div>
+        </section>
+
+        {{-- ===================== RINCIAN PERHITUNGAN ===================== --}}
+        <section class="card calc-card {{ session('status') ? 'calc-fresh' : '' }}" id="calc-card">
+            <details {{ session('status') ? 'open' : '' }}>
+                <summary>
+                    <h2>Rincian Perhitungan — dari File ke Angka</h2>
+                    <span class="chev"><span class="chev-closed">&#9656; klik untuk membuka</span><span class="chev-open">&#9662; klik untuk menutup</span></span>
+                </summary>
+                <div class="calc-steps" id="calc-body"></div>
+                <p class="calc-note">&Delta;t = jeda waktu antar dua titik telemetri; jeda &gt; {{ (int) config('fuel.max_gap_seconds', 300) }} detik dipotong
+                   agar bolong data tidak menggelembungkan total. Semua angka di panel ini dihitung ulang otomatis saat <b>Asumsi Model</b> di bawah diubah.</p>
+            </details>
         </section>
 
         {{-- ===================== COMPARE: model vs actual ===================== --}}
@@ -506,6 +549,79 @@
             </section>
         @endif
 
+        {{-- ===================== REKONSILIASI BUNKER (anti-pencurian) ===================== --}}
+        @php
+            $bk = $bunker ?? null;
+            $bkIn = $bk['input'] ?? null;
+            $bkRes = $bk['result'] ?? null;
+            $bkCol = ['seimbang' => 'var(--eco)', 'hilang' => 'var(--alert)', 'surplus' => 'var(--fuel)'][$bkRes['status'] ?? ''] ?? 'var(--mid)';
+            $bkBorder = ['seimbang' => '#1e4a36', 'hilang' => '#4a1f1a', 'surplus' => '#3a2c14'][$bkRes['status'] ?? ''] ?? '#143150';
+        @endphp
+        <section class="card anomaly-card" id="bunker-card">
+            <div class="chart-head">
+                <h2>Rekonsiliasi Bunker — Tangki vs Konsumsi</h2>
+                @if ($bkRes)
+                    <span class="anom-pill" style="color:{{ $bkCol }};border-color:{{ $bkCol }}55;font-size:11px">{{ strtoupper($bkRes['status']) }}</span>
+                @endif
+            </div>
+            <p class="model-note" style="margin-top:8px">
+                Menutup celah pencurian yang tidak lewat flow-meter:
+                <b>ekspektasi sisa tangki = sounding awal + bunker masuk &minus; konsumsi voyage</b>, dibandingkan
+                dengan sounding akhir yang dibaca kru. Konsumsi memakai
+                <b>{{ ($T['has_actual'] ?? false) ? 'data nyata flow-meter' : 'estimasi model RPM' }}</b>.
+            </p>
+
+            @if (session('bunker_status'))
+                <div class="flash ok" style="margin-top:2px">{{ session('bunker_status') }}</div>
+            @endif
+            @if ($errors->hasAny(['tank_start_l', 'bunker_added_l', 'tank_end_l', 'note']))
+                <div class="err">&#9888; {{ $errors->first('tank_start_l') ?: ($errors->first('tank_end_l') ?: $errors->first()) }}</div>
+            @endif
+
+            <form method="POST" action="{{ route('fuel.bunker', $voyage) }}" style="margin-top:12px">
+                @csrf
+                <div class="fields" style="grid-template-columns:repeat(4,1fr)">
+                    <div class="field"><label>Sounding tangki awal (L)</label>
+                        <input type="number" name="tank_start_l" step="0.1" min="0" required
+                               value="{{ old('tank_start_l', $bkIn->tank_start_l ?? '') }}" placeholder="mis. 4200"></div>
+                    <div class="field"><label>Bunker masuk / dibeli (L)</label>
+                        <input type="number" name="bunker_added_l" step="0.1" min="0"
+                               value="{{ old('bunker_added_l', $bkIn->bunker_added_l ?? 0) }}"></div>
+                    <div class="field"><label>Sounding tangki akhir (L)</label>
+                        <input type="number" name="tank_end_l" step="0.1" min="0" required
+                               value="{{ old('tank_end_l', $bkIn->tank_end_l ?? '') }}" placeholder="mis. 3970"></div>
+                    <div class="field"><label>Catatan (opsional)</label>
+                        <input type="text" name="note" maxlength="191" value="{{ old('note', $bkIn->note ?? '') }}" placeholder="no. nota bunker, petugas sounding…"></div>
+                </div>
+                <div class="row-actions">
+                    <button class="btn btn-primary" type="submit">{{ $bk ? 'Perbarui & hitung ulang' : 'Simpan & rekonsiliasi' }}</button>
+                    <span class="gauge-hint" style="margin:0">angka sounding dari tabel ullage/dipstick tangki</span>
+                </div>
+            </form>
+
+            @if ($bk)
+                <div class="anom-grid" style="margin-top:16px">
+                    <div class="anom-tile">
+                        <div class="k-label">EKSPEKTASI SISA TANGKI</div>
+                        <div class="cmp-num" style="font-size:24px;margin-top:8px">{{ $idn($bkRes['expected_end_l'], 1) }}<small>L</small></div>
+                        <div class="anom-stat">{{ $idn($bkIn->tank_start_l, 1) }} + {{ $idn($bkIn->bunker_added_l, 1) }} &minus; {{ $idn($bk['consumed_l'], 1) }}
+                            <br>konsumsi: {{ $bk['consumed_source'] }}</div>
+                    </div>
+                    <div class="anom-tile">
+                        <div class="k-label">SOUNDING AKHIR (NYATA)</div>
+                        <div class="cmp-num" style="font-size:24px;margin-top:8px">{{ $idn($bkIn->tank_end_l, 1) }}<small>L</small></div>
+                        <div class="anom-stat">dibaca kru setelah tiba{{ $bkIn->note ? ' · '.$bkIn->note : '' }}</div>
+                    </div>
+                    <div class="anom-tile" style="border-color:{{ $bkBorder }}">
+                        <div class="k-label">SELISIH</div>
+                        <div class="cmp-num" style="font-size:24px;margin-top:8px;color:{{ $bkCol }}">{{ $bkRes['deviation_l'] > 0 ? '+' : '' }}{{ $idn($bkRes['deviation_l'], 1) }}<small>L</small></div>
+                        <div class="anom-stat">toleransi &plusmn;{{ $idn($bkRes['tolerance_l'], 1) }} L{{ $bkRes['deviation_pct'] !== null ? ' · '.$idn($bkRes['deviation_pct'], 1).'% dari konsumsi' : '' }}</div>
+                    </div>
+                </div>
+                <div class="anom-flag" style="color:{{ $bkCol }};margin-top:12px">{{ $bkRes['verdict'] }}</div>
+            @endif
+        </section>
+
         {{-- ===================== KORELASI SINYAL (PRD Modul 2) ===================== --}}
         @php
             $sig = $signals ?? ['available' => false];
@@ -641,6 +757,44 @@
                     <tbody id="tbl-body"></tbody>
                 </table>
             </div>
+        </section>
+
+        {{-- ===================== BASELINE KAPAL ===================== --}}
+        @php $bl = $baseline ?? null; @endphp
+        <section class="card model-card" id="baseline-card">
+            <div class="chart-head">
+                <h2>Baseline Kapal — Pola Normal Konsumsi</h2>
+                @if ($bl)
+                    <span class="tbl-meta">diperbarui {{ $bl->updated_at?->format('d M Y H:i') }}</span>
+                @endif
+            </div>
+            @error('baseline')
+                <div class="err">&#9888; {{ $message }}</div>
+            @enderror
+            @if ($bl)
+                <p class="model-note" style="margin-top:8px">
+                    fuel = <b>{{ $idn($bl->coef_a, 2) }} + {{ $idn($bl->coef_b, 2) }} &middot; (rpm/{{ $bl->rpm_scale }})&sup3;</b>
+                    &middot; R&sup2; <b>{{ $idn($bl->r_squared, 3) }}</b>
+                    &middot; {{ $idn($bl->sample_count) }} sampel
+                    @if ($bl->trained_from) &middot; data {{ $bl->trained_from->format('d M Y') }} &ndash; {{ $bl->trained_to?->format('d M Y') }} @endif
+                    <br>Baseline ini menjadi acuan "pola normal" deteksi anomali lintas-voyage. Fit ulang setelah
+                    menambah voyage baru, atau setelah perawatan besar (ganti propeler / cuci lambung) agar pola normal ikut bergeser.
+                    @if ($bl->r_squared < 0.7)
+                        <span style="color:var(--fuel)">&#9888; R&sup2; di bawah 0,7 — kualitas baseline rendah, tambah data voyage ber-flow-meter.</span>
+                    @endif
+                </p>
+            @else
+                <p class="model-note" style="margin-top:8px">
+                    <b>Belum ada baseline aktif</b> — deteksi anomali saat ini memakai fit sementara dari voyage yang
+                    sedang dibuka. Fit baseline dari seluruh riwayat voyage agar deteksi lintas-voyage lebih stabil
+                    dan drift (fouling) bisa dibandingkan antar pelayaran.
+                </p>
+            @endif
+            <form method="POST" action="{{ route('fuel.baseline.fit', $voyage->vessel) }}" class="row-actions" style="margin-top:6px">
+                @csrf
+                <button class="btn btn-primary" type="submit">{{ $bl ? 'Fit ulang baseline' : 'Fit baseline sekarang' }}</button>
+                <span class="gauge-hint" style="margin:0">memakai seluruh telemetri {{ $voyage->vessel->name }} yang punya data flow-meter (min. 100 titik valid)</span>
+            </form>
         </section>
 
         {{-- ===================== ASSUMPTIONS ===================== --}}
@@ -989,7 +1143,51 @@
         badge.style.color = col; badge.style.borderColor = col + '66';
     }
 
-    function renderAll() { renderTotals(); renderCompare(); drawChart(); drawDonut(); renderStates(); renderTable(); gaugeDefault(); }
+    /* ===================== RINCIAN PERHITUNGAN ===================== */
+    function renderCalc() {
+        const el = $('calc-body');
+        if (!el) return;
+        const T = est.totals, n = est.series.length;
+        const cnt = +$('f_engine_count').value || 1, hp = +$('f_engine_hp').value || 0;
+        const rated = ratedRpm(), k = +$('f_bsfc_k').value || 0, price = +$('f_fuel_price').value || 0;
+        const cad = n > 1 ? (T.hours * 3600) / (n - 1) : 0;
+        const load = Math.min(Math.max(Math.pow((T.avg_rpm || 0) / rated, 3), 0), 1);
+        const contoh = cnt * hp * load * k;
+        const ha = !!T.has_actual;
+
+        const step = (no, title, body) =>
+            `<div class="calc-step"><div class="calc-no">${no}</div><div><div class="calc-t">${title}</div><div class="calc-f">${body}</div></div></div>`;
+
+        let html = step(1, 'BACA DATA TELEMETRI',
+            `File terbaca <b class="res">${idn(n)}</b> titik &middot; durasi <b class="res">${idn(T.hours, 2)}</b> jam &middot; interval rata-rata &asymp; <b class="res">${idn(cad)}</b> detik`
+            + (ha ? ' &middot; kolom flow-meter <em>ditemukan</em> — BBM nyata ikut dihitung.' : ' &middot; tanpa kolom flow-meter — murni estimasi model.'));
+
+        html += step(2, 'LAJU BBM TIAP TITIK — PROPELLER LAW',
+            `BBM (L/jam) = jml mesin &times; HP &times; (RPM &divide; RPM rated)&sup3; &times; BSFC k<br>`
+            + `Contoh di RPM rata-rata <em>${idn(T.avg_rpm)}</em>: ${cnt} &times; ${idn(hp)} &times; (${idn(T.avg_rpm)} &divide; ${idn(rated)})&sup3; &times; ${k} `
+            + `= ${cnt} &times; ${idn(hp)} &times; ${load.toFixed(3)} &times; ${k} = <b>${idn(contoh, 1)} L/jam</b>`);
+
+        html += step(3, 'INTEGRASI SEPANJANG WAKTU',
+            `Total BBM model = &Sigma; (laju &times; &Delta;t &divide; 3600) = <b>${idn(T.fuel_l, 1)} L</b><br>`
+            + `Jarak tempuh = &Sigma; (speed &times; &Delta;t &divide; 3600) = <b class="res">${idn(T.dist_nm, 1)} nm</b><br>`
+            + `Jam efektif = &Sigma; &Delta;t &divide; 3600 = <b class="res">${idn(T.hours, 2)} jam</b>`);
+
+        html += step(4, 'ANGKA TURUNAN',
+            `Laju rata-rata = ${idn(T.fuel_l, 1)} L &divide; ${idn(T.hours, 2)} jam = <b class="res">${idn(T.avg_rate, 1)} L/jam</b><br>`
+            + `Efisiensi = ${idn(T.fuel_l, 1)} L &divide; ${idn(T.dist_nm, 1)} nm = <b class="res">${T.eff_lnm == null ? '—' : idn(T.eff_lnm, 1) + ' L/nm'}</b><br>`
+            + `Biaya model = ${idn(T.fuel_l, 1)} L &times; Rp ${idn(price)} = <b class="res">Rp ${idn(T.cost)}</b>`);
+
+        if (ha) {
+            const dp = T.delta_pct ?? 0, sign = dp > 0 ? '+' : '';
+            html += step(5, 'VALIDASI DENGAN FLOW-METER (DATA NYATA)',
+                `BBM nyata = &Sigma; (flow &times; &Delta;t &divide; 3600) = <b>${idn(T.actual_fuel_l, 1)} L</b> &rarr; biaya nyata <b class="res">Rp ${idn(T.actual_cost)}</b><br>`
+                + `Selisih model = ${idn(T.fuel_l, 1)} &minus; ${idn(T.actual_fuel_l, 1)} = <b class="res">${sign}${idn(T.delta_l, 1)} L (${sign}${idn(dp, 1)}%)</b><br>`
+                + `Akurasi model = 100 &minus; |${idn(dp, 1)}| = <b>${idn(T.accuracy_pct, 1)}%</b> — angka utama dashboard memakai data nyata.`);
+        }
+        el.innerHTML = html;
+    }
+
+    function renderAll() { renderTotals(); renderCompare(); renderCalc(); drawChart(); drawDonut(); renderStates(); renderTable(); gaugeDefault(); }
 
     /* ===================== LIVE RECOMPUTE (server) ===================== */
     let timer = null;
@@ -1016,6 +1214,10 @@
 
     /* init */
     renderAll();
+    @if (session('status'))
+    // Baru selesai upload: bawa pengguna ke rincian perhitungan yang terbuka.
+    setTimeout(() => document.getElementById('calc-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 450);
+    @endif
 })();
 </script>
 
